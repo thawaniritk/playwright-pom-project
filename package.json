@@ -1,0 +1,31 @@
+{
+  "name": "playwright",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:headed": "npx playwright test --headed",
+    "test:ui": "npx playwright test --ui",
+    "test:debug": "npx playwright test --debug",
+    "test:example": "npx playwright test tests/example.spec.js",
+    "test:todo": "npx playwright test tests-examples/demo-todo-app.spec.js",
+    "test:simple": "npx playwright test tests/simple-pom-test.spec.js",
+    "test:simple-headed": "npx playwright test tests/simple-pom-test.spec.js --headed",
+    "test:ci": "npx playwright test --reporter=html",
+    "test:ci-headed": "npx playwright test --headed --reporter=html",
+    "test:report": "npx playwright show-report",
+    "install:browsers": "npx playwright install",
+    "install:browsers-deps": "npx playwright install --with-deps",
+    "test:chromium": "npx playwright test --project=chromium",
+    "test:firefox": "npx playwright test --project=firefox",
+    "test:webkit": "npx playwright test --project=webkit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.3.1"
+  }
+}

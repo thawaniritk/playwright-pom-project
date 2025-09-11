@@ -1,0 +1,209 @@
+name: Playwright Tests - Advanced
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  schedule:
+    # Run tests daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      test_type:
+        description: 'Type of tests to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+        - all
+        - simple
+        - headed
+        - specific
+
+env:
+  PLAYWRIGHT_BROWSERS_PATH: 0
+
+jobs:
+  # Detect changes to determine what tests to run
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      tests: ${{ steps.changes.outputs.tests }}
+      simple: ${{ steps.changes.outputs.simple }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    
+    - uses: dorny/paths-filter@v2
+      id: changes
+      with:
+        filters: |
+          tests:
+            - 'tests/**'
+            - 'pages/**'
+            - 'utils/**'
+            - 'locators/**'
+            - 'playwright.config.js'
+          simple:
+            - 'tests/simple-pom-test.spec.js'
+            - 'pages/SimplePage.js'
+            - 'utils/CommonUtils.js'
+            - 'locators/CommonLocators.js'
+
+  # Setup job
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      cache-key: ${{ steps.cache-key.outputs.key }}
+    steps:
+    - uses: actions/checkout@v4
+    
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: 'npm'
+    
+    - name: Get cache key
+      id: cache-key
+      run: echo "key=${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}" >> $GITHUB_OUTPUT
+
+  # Test matrix for different browsers
+  test-matrix:
+    needs: [changes, setup]
+    if: needs.changes.outputs.tests == 'true' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        shard: [1, 2] # Split tests across 2 shards for faster execution
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps ${{ matrix.browser }}
+    
+    - name: Run Playwright tests
+      run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report-${{ matrix.browser }}-shard-${{ matrix.shard }}
+        path: playwright-report/
+        retention-days: 30
+
+  # Simple POM tests (quick feedback)
+  test-simple:
+    needs: [changes, setup]
+    if: needs.changes.outputs.simple == 'true' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps chromium
+    
+    - name: Run Simple POM tests
+      run: npm run test:simple
+    
+    - name: Upload simple test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: simple-pom-report
+        path: playwright-report/
+        retention-days: 30
+
+  # Headed tests (for debugging)
+  test-headed:
+    needs: [changes, setup]
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.test_type == 'headed'
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps
+    
+    - name: Run Playwright tests (headed)
+      run: npm run test:simple-headed
+    
+    - name: Upload headed test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: headed-test-report
+        path: playwright-report/
+        retention-days: 30
+
+  # Generate and publish test report
+  report:
+    needs: [test-matrix, test-simple]
+    if: always()
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Download all test results
+      uses: actions/download-artifact@v4
+      with:
+        path: all-results
+    
+    - name: Merge test results
+      run: |
+        mkdir -p merged-results
+        find all-results -name "*.html" -exec cp {} merged-results/ \;
+    
+    - name: Upload merged test results
+      uses: actions/upload-artifact@v4
+      with:
+        name: merged-playwright-report
+        path: merged-results/
+        retention-days: 30
+
+  # Notify on failure
+  notify:
+    needs: [test-matrix, test-simple, test-headed]
+    if: failure() && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Notify on failure
+      run: |
+        echo "❌ Playwright tests failed!"
+        echo "Check the workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
