@@ -98,7 +98,7 @@ jobs:
     
     # Step 2: 🟢 SETUP NODE.JS ENVIRONMENT
     - name: 🟢 Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
         node-version: 18                    # Use Node.js version 18 (the JavaScript runtime)
         cache: 'npm'                        # Cache npm packages for faster runs
@@ -186,7 +186,7 @@ jobs:
       # Downloads your code (same as main job)
     
     - name: 🟢 Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
         node-version: 18
         cache: 'npm'
@@ -239,7 +239,7 @@ jobs:
       # Downloads your code (same as main job)
     
     - name: 🟢 Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
         node-version: 18
         cache: 'npm'
