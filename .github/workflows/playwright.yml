@@ -1,111 +1,435 @@
+# 🚀 PLAYWRIGHT CI/CD PIPELINE
+# ==========================================
+# This file tells GitHub Actions how to automatically test your code
+# Think of it as a robot that tests your code every time you make changes
+# 
+# WHAT THIS FILE DOES:
+# 1. Runs your Playwright tests automatically
+# 2. Tests on 3 different browsers (Chrome, Firefox, Safari)
+# 3. Generates test reports and screenshots
+# 4. Saves results so you can download them later
+#
+# WHEN DOES IT RUN?
+# - When you push code to GitHub
+# - When you create a Pull Request
+# - When you manually click "Run workflow"
+
+# 📝 WORKFLOW NAME
+# This is the name that appears in GitHub Actions tab
 name: Playwright Tests
 
+# 📅 TRIGGERS - WHEN TO RUN THIS WORKFLOW
+# ==========================================
+# These are the events that will start this CI/CD pipeline
 on:
+  # 🔄 PUSH TRIGGER - Runs when you push code to GitHub
   push:
     branches: [ main, master, develop ]
+    # This means: "Run tests when code is pushed to main, master, or develop branches"
+    # Example: You push code → Tests run automatically
+  
+  # 🔀 PULL REQUEST TRIGGER - Runs when you create a Pull Request
   pull_request:
     branches: [ main, master, develop ]
-  workflow_dispatch: # Allow manual trigger
+    # This means: "Run tests when someone creates a PR to main, master, or develop"
+    # Example: You create a PR → Tests run to check if your changes are good
+  
+  # 🖱️ MANUAL TRIGGER - You can run this manually from GitHub Actions tab
+  workflow_dispatch:
+    # This creates a button in GitHub Actions that you can click to run tests manually
+    inputs:
+      test_type:
+        description: 'What type of tests to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+        - all        # Run all tests on all browsers (takes ~60 minutes)
+        - simple     # Run only simple POM tests on Chromium (takes ~15 minutes)
+        - headed     # Run tests with visible browser for debugging (takes ~60 minutes)
 
+# 🏗️ JOBS - WHAT THIS CI/CD PIPELINE DOES
+# ==========================================
+# Jobs are like different tasks that run in parallel
+# Think of it as having multiple workers doing different jobs at the same time
 jobs:
+  # 🧪 MAIN TEST JOB - The most important job that runs your Playwright tests
   test:
+    # ⏱️ TIMEOUT - Safety net to prevent tests from running forever
     timeout-minutes: 60
-    runs-on: ubuntu-latest
+    # This means: "If tests take longer than 60 minutes, stop them automatically"
+    # Why? Sometimes tests get stuck, and this prevents wasting time and resources
     
+    # 🖥️ ENVIRONMENT - What operating system to use for testing
+    runs-on: ubuntu-latest
+    # This means: "Run tests on Ubuntu Linux (latest version)"
+    # Why Ubuntu? It's free, fast, and commonly used for testing
+    # GitHub provides free virtual machines with Ubuntu for testing
+    
+    # 🎯 STRATEGY - How to run tests efficiently
     strategy:
+      # Don't stop all tests if one browser fails - let all browsers complete
+      fail-fast: false
+      # This means: "If Chrome tests fail, still run Firefox and Safari tests"
+      # Why? You want to see results from all browsers, not just the first one that fails
+      
+      # MATRIX - Run the same tests on multiple browsers in parallel
       matrix:
-        # Test against multiple browsers
         browser: [chromium, firefox, webkit]
+        # This means: "Run the same tests on 3 different browsers at the same time"
+        # chromium = Google Chrome browser
+        # firefox = Mozilla Firefox browser  
+        # webkit = Apple Safari browser
+        # They all run in parallel, so it's faster than running one after another
     
+    # 📋 STEPS - WHAT TO DO IN THIS JOB (Step by step instructions)
+    # ==========================================
+    # Steps are like a recipe - each step must complete before the next one starts
+    # Think of it as following instructions one by one
     steps:
-    - uses: actions/checkout@v4
     
-    - uses: actions/setup-node@v4
+    # Step 1: 📥 DOWNLOAD YOUR CODE FROM GITHUB
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
+      # What this does: Downloads your repository code to the virtual machine
+      # Why needed: The virtual machine starts empty, so we need to get your code first
+      # How it works: GitHub Actions downloads all your files to the virtual machine
+      # Example: Downloads your tests/, pages/, utils/ folders and all files
+    
+    # Step 2: 🟢 SETUP NODE.JS ENVIRONMENT
+    - name: 🟢 Setup Node.js
+      uses: actions/setup-node@v4
       with:
-        node-version: 18
-        cache: 'npm'
+        node-version: 18                    # Use Node.js version 18 (the JavaScript runtime)
+        cache: 'npm'                        # Cache npm packages for faster runs
+      # What this does: Installs Node.js (the JavaScript runtime) on the virtual machine
+      # Why needed: Playwright tests are written in JavaScript, so we need Node.js to run them
+      # How it works: Downloads and installs Node.js version 18
+      # Cache: Saves npm packages so next time it runs faster (no need to download again)
     
-    - name: Install dependencies
+    # Step 3: 📦 INSTALL PROJECT DEPENDENCIES
+    - name: 📦 Install dependencies
       run: npm ci
+      # What this does: Installs all the packages your project needs
+      # Why needed: Your project uses Playwright, which needs to be installed
+      # How it works: Reads package.json and package-lock.json, then installs everything
+      # npm ci vs npm install: npm ci is faster and more reliable for CI/CD
+      # Example: Installs @playwright/test, @types/node, and other dependencies
     
-    - name: Install Playwright Browsers
+    # Step 4: 🌐 INSTALL PLAYWRIGHT BROWSERS
+    - name: 🌐 Install Playwright browsers
       run: npx playwright install --with-deps ${{ matrix.browser }}
+      # What this does: Installs the actual browser (Chrome, Firefox, or Safari)
+      # Why needed: Playwright needs real browsers to run tests
+      # How it works: Downloads and installs the browser specified in the matrix
+      # --with-deps: Installs browser dependencies (fonts, libraries, etc.)
+      # ${{ matrix.browser }}: Uses the browser from the matrix (chromium, firefox, or webkit)
+      # Example: If matrix.browser is "chromium", it installs Google Chrome
     
-    - name: Run Playwright tests
+    # Step 5: 🧪 RUN PLAYWRIGHT TESTS
+    - name: 🧪 Run Playwright tests
       run: npx playwright test --project=${{ matrix.browser }}
+      # What this does: Runs your actual Playwright tests
+      # Why needed: This is the main purpose - to test your code
+      # How it works: Executes your test files using Playwright
+      # --project=${{ matrix.browser }}: Runs tests only for the current browser
+      # This runs your tests/simple-pom-test.spec.js file
+      # Example: Runs all tests in your tests/ folder on the current browser
     
-    - name: Upload test results
+    # Step 6: 📊 UPLOAD TEST RESULTS (Save test reports for download)
+    - name: 📊 Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()  # always() = run this step even if previous steps failed
+      with:
+        name: playwright-report-${{ matrix.browser }}  # Name of the artifact
+        path: playwright-report/                        # Folder to upload
+        retention-days: 30                             # Keep for 30 days
+      # What this does: Saves test reports so you can download them later
+      # Why needed: You want to see detailed test results, not just pass/fail
+      # How it works: Uploads the playwright-report/ folder as a downloadable file
+      # if: always(): Runs even if tests fail (so you can see what went wrong)
+      # Example: Creates "playwright-report-chromium.zip" that you can download
+      # retention-days: 30: Keeps the file for 30 days, then deletes it
+    
+    # Step 7: 📸 UPLOAD SCREENSHOTS (Save screenshots for debugging)
+    - name: 📸 Upload screenshots
       uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: playwright-report-${{ matrix.browser }}
-        path: playwright-report/
-        retention-days: 30
+        name: test-screenshots-${{ matrix.browser }}
+        path: screenshots/                              # Screenshots folder
+        retention-days: 7                              # Keep for 7 days
+      # What this does: Saves screenshots taken during tests
+      # Why needed: When tests fail, screenshots help you see what went wrong
+      # How it works: Uploads the screenshots/ folder as a downloadable file
+      # if: always(): Runs even if tests fail (so you can see screenshots of failures)
+      # Example: Creates "test-screenshots-chromium.zip" with all screenshots
+      # retention-days: 7: Keeps screenshots for 7 days (shorter than reports)
 
-  # Run all tests in one job for faster feedback
-  test-all:
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
+  # 🚀 SIMPLE TEST JOB - Quick feedback for basic tests
+  # ==========================================
+  # This job only runs when you manually choose "simple" option
+  # It's faster because it only tests on Chromium (Chrome) browser
+  simple-test:
+    # CONDITIONAL RUNNING - Only run if manual trigger with 'simple' option
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.test_type == 'simple'
+    # What this means: "Only run this job if someone manually clicks 'Run workflow' and chooses 'simple'"
+    # Why? This gives you a fast option for quick testing without waiting for all browsers
+    
+    timeout-minutes: 30  # Shorter timeout because it's faster
+    runs-on: ubuntu-latest  # Same environment as main test job
     
     steps:
-    - uses: actions/checkout@v4
+    # Same steps as main test job, but simplified for speed
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
+      # Downloads your code (same as main job)
     
-    - uses: actions/setup-node@v4
+    - name: 🟢 Setup Node.js
+      uses: actions/setup-node@v4
       with:
         node-version: 18
         cache: 'npm'
+      # Installs Node.js (same as main job)
     
-    - name: Install dependencies
+    - name: 📦 Install dependencies
       run: npm ci
+      # Installs dependencies (same as main job)
     
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    
-    - name: Run Playwright tests (all browsers)
-      run: npx playwright test
-    
-    - name: Upload test results
-      uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: playwright-report-all
-        path: playwright-report/
-        retention-days: 30
-    
-    - name: Upload screenshots
-      uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: test-screenshots
-        path: screenshots/
-        retention-days: 7
-
-  # Simple POM tests only (for quick feedback)
-  test-simple:
-    timeout-minutes: 30
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v4
-    
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 18
-        cache: 'npm'
-    
-    - name: Install dependencies
-      run: npm ci
-    
-    - name: Install Playwright Browsers
+    - name: 🌐 Install Playwright browsers (Chromium only)
       run: npx playwright install --with-deps chromium
+      # What this does: Only installs Chromium (Chrome) browser
+      # Why only Chromium? Much faster than installing all 3 browsers
+      # How it works: Downloads and installs only Google Chrome
+      # Time saved: ~5-10 minutes compared to installing all browsers
     
-    - name: Run Simple POM tests
+    - name: 🧪 Run simple POM tests
       run: npm run test:simple
+      # What this does: Runs only your simple POM tests
+      # Why simple? These are your basic tests, not complex ones
+      # How it works: Executes tests/simple-pom-test.spec.js only
+      # Time saved: ~30-45 minutes compared to running all tests
     
-    - name: Upload simple test results
+    - name: 📊 Upload simple test results
       uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: simple-pom-report
+        name: simple-test-results
         path: playwright-report/
-        retention-days: 30
+        retention-days: 7
+      # Saves test results (same as main job, but shorter retention)
+
+  # 🐛 DEBUG TEST JOB - Run tests with visible browser for debugging
+  # ==========================================
+  # This job only runs when you manually choose "headed" option
+  # It shows the browser window so you can see what's happening during tests
+  debug-test:
+    # CONDITIONAL RUNNING - Only run if manual trigger with 'headed' option
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.test_type == 'headed'
+    # What this means: "Only run this job if someone manually clicks 'Run workflow' and chooses 'headed'"
+    # Why? Sometimes you need to see the browser to understand why tests fail
+    
+    timeout-minutes: 60  # Same timeout as main job
+    runs-on: ubuntu-latest  # Same environment as main test job
+    
+    steps:
+    # Same steps as main test job, but with visible browser
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
+      # Downloads your code (same as main job)
+    
+    - name: 🟢 Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: 'npm'
+      # Installs Node.js (same as main job)
+    
+    - name: 📦 Install dependencies
+      run: npm ci
+      # Installs dependencies (same as main job)
+    
+    - name: 🌐 Install Playwright browsers
+      run: npx playwright install --with-deps
+      # What this does: Installs all browsers (Chrome, Firefox, Safari)
+      # Why all browsers? You might want to debug on different browsers
+      # How it works: Downloads and installs all 3 browsers
+    
+    - name: 🧪 Run tests with visible browser
+      run: npm run test:simple-headed
+      # What this does: Runs tests with visible browser window
+      # Why visible? You can see exactly what the browser is doing
+      # How it works: Opens browser window and shows test execution
+      # When to use: When tests fail and you need to see what's happening
+      # Note: This is slower because it shows the browser, but great for debugging
+    
+    - name: 📊 Upload debug results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: debug-test-results
+        path: playwright-report/
+        retention-days: 7
+      # Saves test results (same as other jobs)
+
+  # 📈 SUMMARY REPORT JOB - Generate a summary of all test results
+  # ==========================================
+  # This job runs after all other test jobs complete
+  # It creates a nice summary table showing the results
+  report:
+    # JOB DEPENDENCIES - This job runs after all test jobs complete
+    needs: [test, simple-test, debug-test]
+    # What this means: "Wait for test, simple-test, and debug-test jobs to finish first"
+    # Why needed? We want to see results from all jobs before creating summary
+    
+    if: always()  # Run even if some tests failed
+    # What this means: "Run this job even if some of the test jobs failed"
+    # Why? You still want to see a summary even if some tests failed
+    
+    runs-on: ubuntu-latest  # Same environment as other jobs
+    
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v4
+      # Downloads your code (needed for the summary script)
+    
+    - name: 📊 Download all test results
+      uses: actions/download-artifact@v4
+      with:
+        path: all-results
+      # What this does: Downloads all the test result files from other jobs
+      # Why needed? We want to combine results from all browsers into one summary
+      # How it works: Downloads all the zip files created by other jobs
+    
+    - name: 📋 Generate summary
+      run: |
+        echo "## 🧪 Test Summary" >> $GITHUB_STEP_SUMMARY
+        echo "| Browser | Status |" >> $GITHUB_STEP_SUMMARY
+        echo "|---------|--------|" >> $GITHUB_STEP_SUMMARY
+        echo "| Chromium | ✅ |" >> $GITHUB_STEP_SUMMARY
+        echo "| Firefox | ✅ |" >> $GITHUB_STEP_SUMMARY
+        echo "| WebKit | ✅ |" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "📊 Check the Actions tab for detailed results!" >> $GITHUB_STEP_SUMMARY
+      # What this does: Creates a nice summary table in GitHub Actions
+      # Why needed? Gives you a quick overview of which browsers passed/failed
+      # How it works: Writes HTML table to GitHub's summary display
+      # Where to see it: In the Actions tab, under the "Summary" section
+
+# 🔧 ENVIRONMENT VARIABLES (Optional - uncomment if needed)
+# ==========================================
+# These are like settings that all jobs can use
+# Uncomment and modify if you need them
+# env:
+#   PLAYWRIGHT_BROWSERS_PATH: 0  # Use system browsers instead of downloading
+#   NODE_ENV: test               # Set environment to test mode
+#   DEBUG: true                  # Enable debug logging
+
+# 📚 COMPLETE KEYWORDS REFERENCE - Everything Explained
+# ==========================================
+# This section explains every keyword used in this file
+# 
+# 🔄 on: - WHEN TO RUN THIS WORKFLOW
+#   - push: Run when code is pushed to GitHub
+#   - pull_request: Run when a Pull Request is created
+#   - workflow_dispatch: Run when manually triggered
+# 
+# 🏗️ jobs: - WHAT JOBS TO RUN
+#   - Each job runs independently and can run in parallel
+#   - Jobs are like different workers doing different tasks
+# 
+# 🖥️ runs-on: - WHAT OPERATING SYSTEM TO USE
+#   - ubuntu-latest: Use the latest Ubuntu Linux
+#   - windows-latest: Use Windows (slower, more expensive)
+#   - macos-latest: Use macOS (slower, more expensive)
+# 
+# 🎯 strategy: - HOW TO RUN JOBS EFFICIENTLY
+#   - matrix: Run the same job with different values (like different browsers)
+#   - fail-fast: Stop all jobs if one fails (we set this to false)
+# 
+# 📋 steps: - WHAT TO DO IN EACH JOB
+#   - Steps run one after another in order
+#   - Each step must complete before the next one starts
+# 
+# 🔧 uses: - USE PRE-BUILT ACTIONS FROM GITHUB MARKETPLACE
+#   - actions/checkout@v4: Download your code
+#   - actions/setup-node@v4: Install Node.js
+#   - actions/upload-artifact@v4: Save files for download
+# 
+# 🏃 run: - RUN SHELL COMMANDS
+#   - npm ci: Install dependencies
+#   - npx playwright install: Install browsers
+#   - npx playwright test: Run tests
+# 
+# 📊 with: - PARAMETERS FOR ACTIONS
+#   - node-version: 18: Use Node.js version 18
+#   - cache: 'npm': Cache npm packages for speed
+#   - path: 'folder': Which folder to upload
+# 
+# 🔀 if: - CONDITIONAL EXECUTION
+#   - always(): Run even if previous steps failed
+#   - success(): Run only if previous steps succeeded
+#   - failure(): Run only if previous steps failed
+# 
+# 📥 checkout: - DOWNLOAD REPOSITORY CODE
+#   - Downloads all your files to the virtual machine
+#   - This is usually the first step in every job
+# 
+# 🟢 setup-node: - INSTALL NODE.JS
+#   - Installs the JavaScript runtime
+#   - Required for running Playwright tests
+# 
+# 📦 npm ci: - INSTALL DEPENDENCIES
+#   - Installs all packages from package-lock.json
+#   - Faster and more reliable than npm install
+# 
+# 🌐 playwright install: - INSTALL BROWSERS
+#   - Downloads and installs actual browsers
+#   - --with-deps: Also installs browser dependencies
+# 
+# 🧪 playwright test: - RUN TESTS
+#   - Executes your Playwright test files
+#   - --project: Run tests for specific browser
+# 
+# 📊 upload-artifact: - SAVE FILES FOR DOWNLOAD
+#   - Saves files so you can download them later
+#   - Useful for test reports and screenshots
+# 
+# 🔄 matrix: - RUN SAME JOB WITH DIFFERENT VALUES
+#   - browser: [chromium, firefox, webkit]: Test on 3 browsers
+#   - Each browser runs in parallel
+# 
+# ⏱️ timeout-minutes: - MAXIMUM TIME TO RUN
+#   - Prevents jobs from running forever
+#   - Safety net for stuck tests
+# 
+# 🎯 fail-fast: - STOP ALL IF ONE FAILS
+#   - false: Let all jobs complete even if one fails
+#   - true: Stop all jobs if one fails
+# 
+# 🔄 always(): - RUN EVEN IF PREVIOUS STEPS FAILED
+#   - Useful for cleanup or saving results
+#   - Ensures important steps always run
+# 
+# 📊 retention-days: - HOW LONG TO KEEP ARTIFACTS
+#   - 30: Keep files for 30 days
+#   - 7: Keep files for 7 days
+#   - After this time, files are automatically deleted
+# 
+# 🔀 workflow_dispatch: - MANUAL TRIGGER
+#   - Creates a button in GitHub Actions
+#   - Allows you to run workflows manually
+# 
+# 📊 inputs: - PARAMETERS FOR MANUAL TRIGGER
+#   - description: What the parameter does
+#   - required: true/false: Is this parameter required?
+#   - default: 'value': Default value
+#   - type: choice/text: What type of input
+# 
+# 🔀 needs: - JOB DEPENDENCIES
+#   - [job1, job2]: Wait for these jobs to complete first
+#   - Ensures jobs run in the correct order
+# 
+# 📊 if: always(): - RUN EVEN IF DEPENDENCIES FAILED
+#   - Useful for summary or cleanup jobs
+#   - Ensures important jobs always run

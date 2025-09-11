@@ -1,18 +1,15 @@
 # 🏗️ Playwright POM Project with CI/CD
 
 [![CI](https://github.com/thawaniritk/playwright-pom-project/workflows/Playwright%20Tests/badge.svg)](https://github.com/thawaniritk/playwright-pom-project/actions)
-[![Quick Test](https://github.com/thawaniritk/playwright-pom-project/workflows/Quick%20Test/badge.svg)](https://github.com/thawaniritk/playwright-pom-project/actions)
 
-A clean, simple Page Object Model (POM) structure for Playwright tests with GitHub Actions CI/CD.
+A clean, simple Page Object Model (POM) structure for Playwright tests with automated CI/CD testing.
 
 ## 📁 Project Structure
 
 ```
 playwright/
 ├── .github/workflows/          # GitHub Actions CI/CD
-│   ├── playwright.yml          # Main test workflow
-│   ├── playwright-advanced.yml # Advanced workflow
-│   └── quick-test.yml          # Quick feedback workflow
+│   └── playwright.yml          # Main CI/CD workflow (all-in-one)
 ├── locators/                   # Centralized locator management
 │   └── CommonLocators.js       # Common selectors
 ├── pages/                      # Page Object classes
@@ -73,22 +70,16 @@ npm run test:webkit
 | `npm run test:ui` | Open Playwright UI |
 | `npm run test:debug` | Run tests in debug mode |
 
-## 🔄 CI/CD Workflows
+## 🔄 CI/CD Workflow
 
-### **1. Quick Test** (15 min)
-- Triggers: Push to main, PR
-- Browsers: Chromium only
-- Purpose: Fast feedback
-
-### **2. Playwright Tests** (60 min)
-- Triggers: Push, PR, Manual
-- Browsers: Chromium, Firefox, WebKit
-- Purpose: Full test coverage
-
-### **3. Advanced Tests** (60 min)
-- Triggers: Push, PR, Schedule, Manual
-- Features: Change detection, Sharding
-- Purpose: Comprehensive testing
+### **Single All-in-One Workflow** (`.github/workflows/playwright.yml`)
+- **Triggers**: Push, PR, Manual
+- **Browsers**: Chromium, Firefox, WebKit (parallel testing)
+- **Features**: 
+  - Automatic testing on all browsers
+  - Manual trigger with options (all/simple/headed)
+  - Test reports and screenshots
+  - Artifact uploads
 
 ## 📊 Test Reports
 
@@ -105,14 +96,13 @@ npm run test:webkit
 - ✅ **CI/CD Ready** - GitHub Actions workflows included
 - ✅ **Multi-Browser** - Chromium, Firefox, WebKit support
 - ✅ **Parallel Testing** - Fast test execution
-- ✅ **Change Detection** - Only run relevant tests
 - ✅ **Artifact Management** - Test reports and screenshots
 
 ## 📚 Documentation
 
-- [CI/CD Setup Guide](CI_CD_README.md) - Complete CI/CD documentation
-- [GitHub Setup Guide](GITHUB_SETUP.md) - Repository setup instructions
+- [CI/CD Guide](CI_CD_GUIDE.md) - Simple explanation of how CI/CD works
 - [Playwright Documentation](https://playwright.dev/) - Official Playwright docs
+- [GitHub Actions Documentation](https://docs.github.com/en/actions) - GitHub CI/CD docs
 
 ## 🔧 Customization
 
