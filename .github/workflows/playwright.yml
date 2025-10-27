@@ -138,7 +138,7 @@ jobs:
     
     # Step 6: 📊 UPLOAD TEST RESULTS (Save test reports for download)
     - name: 📊 Upload test results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       if: always()  # always() = run this step even if previous steps failed
       with:
         name: playwright-report-${{ matrix.browser }}  # Name of the artifact
@@ -153,7 +153,7 @@ jobs:
     
     # Step 7: 📸 UPLOAD SCREENSHOTS (Save screenshots for debugging)
     - name: 📸 Upload screenshots
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       if: always()
       with:
         name: test-screenshots-${{ matrix.browser }}
@@ -211,7 +211,7 @@ jobs:
       # Time saved: ~30-45 minutes compared to running all tests
     
     - name: 📊 Upload simple test results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       if: always()
       with:
         name: simple-test-results
@@ -264,7 +264,7 @@ jobs:
       # Note: This is slower because it shows the browser, but great for debugging
     
     - name: 📊 Upload debug results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       if: always()
       with:
         name: debug-test-results
