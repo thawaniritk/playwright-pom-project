@@ -90,7 +90,7 @@ jobs:
     
     # Step 1: 📥 DOWNLOAD YOUR CODE FROM GITHUB
     - name: 📥 Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       # What this does: Downloads your repository code to the virtual machine
       # Why needed: The virtual machine starts empty, so we need to get your code first
       # How it works: GitHub Actions downloads all your files to the virtual machine
@@ -182,7 +182,7 @@ jobs:
     steps:
     # Same steps as main test job, but simplified for speed
     - name: 📥 Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       # Downloads your code (same as main job)
     
     - name: 🟢 Setup Node.js
@@ -235,7 +235,7 @@ jobs:
     steps:
     # Same steps as main test job, but with visible browser
     - name: 📥 Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       # Downloads your code (same as main job)
     
     - name: 🟢 Setup Node.js
@@ -290,7 +290,7 @@ jobs:
     
     steps:
     - name: 📥 Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       # Downloads your code (needed for the summary script)
     
     - name: 📊 Download all test results
